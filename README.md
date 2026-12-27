@@ -1,4 +1,4 @@
-![Grumo, par N6CQ](docs/github.png)
+![Grumo, par N6CQ](github.png)
 
 # Grumo 👾
 **Créé par N6CQ.**
