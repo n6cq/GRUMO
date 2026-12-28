@@ -9,7 +9,7 @@ from PySide6.QtGui import QColor, QCursor, QGuiApplication, QPainter, QPainterPa
 from PySide6.QtWidgets import QApplication, QMenu, QWidget
 
 from choix import Choix
-from dessin import dessiner
+from dessin_bloc import coeur, dessiner_style, pouf
 from nourriture import BOUCHE, Nourriture, miettes
 
 BASE = 160               # taille de la fenêtre à l'échelle 1
@@ -60,7 +60,7 @@ def fenetre_active():
 
 
 class Grumo(QWidget):
-    def __init__(self, animal):
+    def __init__(self, animal, style="dessin"):
         super().__init__()
         self.setWindowFlags(Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool)
         self.setAttribute(Qt.WA_TranslucentBackground)
@@ -85,6 +85,7 @@ class Grumo(QWidget):
         self.fin_pause = 0
         self.saut = 0.0
         self.animal = animal
+        self.style = style
         self.etat_vu, self.elan, self.couche, self.apparition = "marche", 0.0, 0.0, 0.0
         self.lieu, self.rect_lieu = None, None
         self.debut_lieu, self.prochaine_detection = 0, 0
@@ -199,7 +200,7 @@ class Grumo(QWidget):
         gauche, droite = zone.left() + marge, zone.right() - marge
         x = self.x + random.choice((-1, 1)) * 220 if pres else random.randint(gauche, droite)
         y = self.y if pres else random.randint(zone.top() + self.height(), zone.bottom())
-        self.repas = Nourriture(self.animal, max(gauche, min(droite, x)), y, self.echelle)
+        self.repas = Nourriture(self.animal, max(gauche, min(droite, x)), y, self.echelle, self.style)
         self.repas.show()
         self.raise_()
 
@@ -333,6 +334,7 @@ class Grumo(QWidget):
         nourrir = menu.addAction(noms[self.animal])
         regime = menu.addAction("Remettre à sa taille normale")
         sous = menu.addMenu("Changer de créature")
+        style = menu.addAction("Passer en dessin" if self.style == "blocs" else "Passer en blocs")
         animaux = {sous.addAction(n.capitalize()): n for n in ("monstre", "chat", "chien")}
         quitter = menu.addAction("Quitter")
         choix = menu.exec(event.globalPos())
@@ -340,6 +342,10 @@ class Grumo(QWidget):
             self.retirer_repas()
             self.animal = animaux[choix]
             self.elan = 1.0
+        elif choix == style:
+            self.retirer_repas()
+            self.style = "dessin" if self.style == "blocs" else "blocs"
+            self.apparition = 0.0
         elif choix == quitter:
             QApplication.quit()
         elif choix == regime:
@@ -368,15 +374,20 @@ class Grumo(QWidget):
         p.translate(80, 150)                 # apparition, rebond, coucher en douceur
         p.scale(a * (1 + onde), a * (1 - onde) * (1 - 0.25 * self.couche))
         p.translate(-80, -150)
-        dessiner(p, self)
+        dessiner_style(p, self)
         if self.etat == "mange":
-            miettes(p, self.animal, self.t)
+            miettes(p, self.animal, self.t, self.style)
         p.restore()
+        if self.style == "blocs":
+            pouf(p, self.apparition)
         if self.etat == "dodo":
             p.setPen(QColor("#1b1b2f"))
             p.drawText(QPointF(112, 50 - (self.t * 12) % 20), "Z z z")
         p.setPen(Qt.NoPen)
         for x, y, age in self.coeurs:
+            if self.style == "blocs":
+                coeur(p, x, y, max(0, int(255 * (1 - age / 1.2))))
+                continue
             p.setBrush(QColor(255, 80, 140, max(0, int(255 * (1 - age / 1.2)))))
             c = QPainterPath(QPointF(x, y + 8))
             c.cubicTo(x - 16, y - 4, x - 6, y - 14, x, y - 4)
@@ -390,7 +401,7 @@ if __name__ == "__main__":
     choix = Choix()
     if not choix.exec():
         sys.exit()
-    creatures = [Grumo(animal) for animal in choix.selection()]
+    creatures = [Grumo(animal, style) for animal, style in choix.selection()]
     for i, creature in enumerate(creatures):
         creature.x += (i - (len(creatures) - 1) / 2) * 180
         creature.show()

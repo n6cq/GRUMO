@@ -6,13 +6,14 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QPainter, QPixmap
 from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QPushButton, QVBoxLayout
 
-from dessin import dessiner
+from dessin_bloc import dessiner_style
 
 
 class Carte(QPushButton):
     def __init__(self, animal, decalage):
         super().__init__()
         self.animal, self.t, self.etat = animal, decalage, "marche"
+        self.style = "dessin"
         self.setCheckable(True)
         self.setFixedSize(190, 210)
         self.setCursor(Qt.PointingHandCursor)
@@ -31,7 +32,7 @@ class Carte(QPushButton):
                    self.animal.capitalize() + ("  ✓" if self.isChecked() else ""))
         saut = abs(math.sin(self.t * 4)) * 8 if self.underMouse() else 0
         p.translate(15, 15 - saut)
-        dessiner(p, self)
+        dessiner_style(p, self)
 
 
 class Choix(QDialog):
@@ -52,7 +53,13 @@ class Choix(QDialog):
         page.addWidget(logo)
         self.cartes = [Carte(n, i * 3) for i, n in enumerate(("monstre", "chat", "chien"))]
         for carte in self.cartes:
-            ligne.addWidget(carte)
+            colonne = QVBoxLayout()
+            colonne.addWidget(carte)
+            bouton = QPushButton("Style : dessin")
+            bouton.setCheckable(True)
+            bouton.toggled.connect(lambda blocs, c=carte, b=bouton: self.changer_style(c, b, blocs))
+            colonne.addWidget(bouton)
+            ligne.addLayout(colonne)
             carte.toggled.connect(self.actualiser)
         page.addLayout(ligne)
         self.lancer = QPushButton("Lancer")
@@ -63,8 +70,13 @@ class Choix(QDialog):
         timer.timeout.connect(lambda: [c.avancer() for c in self.cartes])
         timer.start(30)
 
+    def changer_style(self, carte, bouton, blocs):
+        carte.style = "blocs" if blocs else "dessin"
+        bouton.setText("Style : blocs" if blocs else "Style : dessin")
+        carte.update()
+
     def actualiser(self):
         self.lancer.setEnabled(bool(self.selection()))
 
     def selection(self):
-        return [c.animal for c in self.cartes if c.isChecked()]
+        return [(c.animal, c.style) for c in self.cartes if c.isChecked()]

@@ -43,7 +43,7 @@ def dessiner_nourriture(p, animal, reste=1.0):
     p.restore()
 
 
-def miettes(p, animal, t):
+def miettes(p, animal, t, style="dessin"):
     """Miettes qui sautent autour de la bouche (repère de la créature, 160x160)."""
     p.setPen(Qt.NoPen)
     p.setBrush(QColor(MIETTES[animal]))
@@ -51,19 +51,42 @@ def miettes(p, animal, t):
         a = (t * 2.2 + i / 6) % 1
         x = 80 + BOUCHE[animal] + (i - 2.5) * 9 * a
         y = 136 - math.sin(a * math.pi) * (14 + i % 3 * 7)
-        p.drawEllipse(P(x, y), 2.4 * (1 - a) + .6, 2.4 * (1 - a) + .6)
+        k = 2.4 * (1 - a) + .6
+        if style == "blocs":
+            p.drawRect(R(x - k, y - k, 2 * k, 2 * k))
+        else:
+            p.drawEllipse(P(x, y), k, k)
+
+
+def friandise_blocs(p, animal):
+    """Friandises en pixels, posées au sol."""
+    dessins = {
+        "monstre": (("..rrrr..", ".rryrrr.", "rrr..brr", "bbb..bbb", ".bbbbbb.", "..bbbb.."),
+                    {"r": "#ff6fb0", "y": "#fff27a", "b": "#d99a52"}),
+        "chat": (("..bbbb...b", ".bbbbbb.bb", "bkbbbbbbbb", "bbbbbbb.bb", "..cccc...b"),
+                 {"b": "#4ea6e0", "c": "#b5e0f7", "k": "#20182b"}),
+        "chien": (("...mm.m.", "..mnmmnm", "rrrrrrrr", ".rwwwwr.", ".rrrrrr."),
+                  {"m": "#9b6230", "n": "#c98a45", "r": "#d62f2f", "w": "#fff0d8"}),
+    }
+    lignes, couleurs = dessins[animal]
+    for j, ligne in enumerate(lignes):
+        for i, lettre in enumerate(ligne):
+            if lettre in couleurs:
+                p.fillRect(R(-len(ligne) * 2.5 + i * 5, (j - len(lignes)) * 5, 5, 5),
+                           QColor(couleurs[lettre]))
 
 
 class Nourriture(QWidget):
     """Petite fenêtre qui tombe à l'écran et ne bloque jamais les clics."""
 
-    def __init__(self, animal, x, y, echelle):
+    def __init__(self, animal, x, y, echelle, style="dessin"):
         super().__init__()
         self.setWindowFlags(Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool
                             | Qt.WindowTransparentForInput | Qt.WindowDoesNotAcceptFocus)
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setAttribute(Qt.WA_ShowWithoutActivating)
         self.animal, self.x_sol, self.y_sol, self.echelle = animal, x, y, echelle
+        self.style = style
         self.reste, self.servi = 1.0, time.time()
         cote = int(70 * echelle)
         self.setFixedSize(cote, cote)
@@ -77,6 +100,11 @@ class Nourriture(QWidget):
         p.translate(self.width() / 2, self.height() - 6)
         p.scale(self.echelle, self.echelle)
         p.translate(0, -chute / self.echelle)
-        dessiner_nourriture(p, self.animal, self.reste)
+        if self.style == "blocs":
+            k = .35 + .65 * self.reste
+            p.scale(k, k)
+            friandise_blocs(p, self.animal)
+        else:
+            dessiner_nourriture(p, self.animal, self.reste)
         if age < .5:
             self.update()
