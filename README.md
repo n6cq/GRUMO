@@ -28,9 +28,7 @@ Licence MIT.
 ## Créatures (clic droit)
 Monstre, chat ou chien. Devant une vidéo : le monstre croque le cadre, le chat grimpe, le chien lèche.
 Sur un nouvel onglet ou une recherche, ils dorment 15 s sur la barre.
+
 ## Style blocs 🧱
 Le monstre, le chat et le chien existent aussi en version pixel et blocs.
-
-![Les compagnons en blocs](apercu_blocs.png)
-
-Lance `install.bat` une fois, puis `lancer_bloc.bat`.
+Choisis le style de chaque créature au lancement, ou avec un clic droit.
